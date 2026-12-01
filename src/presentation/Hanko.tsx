@@ -32,14 +32,21 @@ export function Hanko({ state, myVote, myParticipantId, translate, onVote }: Rea
   const isSpectator = me?.role === "spectator";
   const values = getDeck(state.deckId);
   const [pressId, setPressId] = useState(0);
+  const [seenRound, setSeenRound] = useState(state.round);
+  const [seenRevealed, setSeenRevealed] = useState(state.isRevealed);
+  const [sheetTurn, setSheetTurn] = useState(0);
+
+  if (state.round !== seenRound || state.isRevealed !== seenRevealed) {
+    const enteredFreshSheet =
+      !state.isRevealed && (state.round !== seenRound || seenRevealed);
+    setSeenRound(state.round);
+    setSeenRevealed(state.isRevealed);
+    if (enteredFreshSheet) setSheetTurn((turn) => turn + 1);
+  }
 
   return (
     <Panel className="mt-snug mb-room flex flex-col gap-snug p-room">
       <Label>{translate("vote.prompt")}</Label>
-
-      {!state.isRevealed && !isSpectator && (
-        <HankoStamp myVote={myVote} pressId={pressId} translate={translate} />
-      )}
 
       {state.isRevealed ? (
         <RevealSheet
@@ -49,44 +56,52 @@ export function Hanko({ state, myVote, myParticipantId, translate, onVote }: Rea
           translate={translate}
         />
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(3.5rem,1fr))] gap-tight">
-          {values.map((value) => {
-            const isMine = myVote === value;
-            const label = voteLabel(value, translate);
-            const isWord = label.length > 3;
+        <div
+          className={`flex flex-col gap-snug ${sheetTurn > 0 ? "fresh-sheet" : ""}`}
+          data-fresh-sheet={sheetTurn > 0 ? "true" : undefined}
+          key={sheetTurn}
+        >
+          {!isSpectator && (
+            <HankoStamp myVote={myVote} pressId={pressId} translate={translate} />
+          )}
 
-            return (
-              <button
-                aria-label={
-                  isMine
-                    ? translate("a11y.selectedVote", { value: label })
-                    : translate("a11y.voteButton", { value: label })
-                }
-                aria-pressed={isMine}
-                className={`aspect-square min-h-11 cursor-pointer rounded-2xl border border-ink/20 bg-paper-raised px-1 font-display ${
-                  isWord ? WORD_FONT_SIZE : NUMBER_FONT_SIZE
-                } font-bold text-ink transition-all duration-100 hover:-translate-y-0.5 hover:border-ink hover:shadow-[0_4px_0_0_var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary`}
-                disabled={isSpectator}
-                key={value}
-                type="button"
-                onClick={() => {
-                  setPressId((current) => current + 1);
-                  onVote(value);
-                }}
-              >
-                {label}
-              </button>
-            );
-          })}
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(3.5rem,1fr))] gap-tight">
+            {values.map((value) => {
+              const isMine = myVote === value;
+              const label = voteLabel(value, translate);
+              const isWord = label.length > 3;
+
+              return (
+                <button
+                  aria-label={
+                    isMine
+                      ? translate("a11y.selectedVote", { value: label })
+                      : translate("a11y.voteButton", { value: label })
+                  }
+                  aria-pressed={isMine}
+                  className={`aspect-square min-h-11 cursor-pointer rounded-2xl border border-ink/20 bg-paper-raised px-1 font-display ${
+                    isWord ? WORD_FONT_SIZE : NUMBER_FONT_SIZE
+                  } font-bold text-ink transition-all duration-100 hover:-translate-y-0.5 hover:border-ink hover:shadow-[0_4px_0_0_var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary`}
+                  disabled={isSpectator}
+                  key={value}
+                  type="button"
+                  onClick={() => {
+                    setPressId((current) => current + 1);
+                    onVote(value);
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="m-0 text-[0.6875rem] leading-relaxed text-ink-faint">
+            {isSpectator
+              ? translate("room.waitingForVote")
+              : translate("vote.hint")}
+          </p>
         </div>
-      )}
-
-      {!state.isRevealed && (
-        <p className="m-0 text-[0.6875rem] leading-relaxed text-ink-faint">
-          {isSpectator
-            ? translate("room.waitingForVote")
-            : translate("vote.hint")}
-        </p>
       )}
     </Panel>
   );

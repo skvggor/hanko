@@ -225,3 +225,61 @@ describe("Hanko long labels", () => {
     }
   });
 });
+
+describe("Hanko round transition", () => {
+  it("stays calm on initial mount and lays a fresh sheet when a new round starts", () => {
+    const { container, rerender } = render(
+      <Hanko
+        myParticipantId="p1"
+        myVote={null}
+        onVote={vi.fn()}
+        state={state({ round: 1, isRevealed: false })}
+        translate={translate}
+      />,
+    );
+
+    expect(container.querySelector("[data-fresh-sheet='true']")).toBeNull();
+
+    rerender(
+      <Hanko
+        myParticipantId="p1"
+        myVote={null}
+        onVote={vi.fn()}
+        state={state({ round: 2, isRevealed: false })}
+        translate={translate}
+      />,
+    );
+
+    const sheet = container.querySelector("[data-fresh-sheet='true']");
+    expect(sheet).toBeTruthy();
+    expect(sheet?.className).toContain("fresh-sheet");
+  });
+
+  it("lays a fresh sheet when a revealed round closes back into voting", () => {
+    const { container, rerender } = render(
+      <Hanko
+        myParticipantId="p1"
+        myVote={null}
+        onVote={vi.fn()}
+        state={state({
+          round: 3,
+          isRevealed: true,
+          reveals: [{ participantId: "p1", name: "Ana", role: "voter", vote: "5", points: 5 }],
+        })}
+        translate={translate}
+      />,
+    );
+
+    rerender(
+      <Hanko
+        myParticipantId="p1"
+        myVote={null}
+        onVote={vi.fn()}
+        state={state({ round: 3, isRevealed: false })}
+        translate={translate}
+      />,
+    );
+
+    expect(container.querySelector("[data-fresh-sheet='true']")).toBeTruthy();
+  });
+});

@@ -107,6 +107,14 @@ export function RoomBoard({
   deleteButtonRef,
 }: Readonly<RoomBoardProps>) {
   const [renaming, setRenaming] = useState<string | null>(null);
+  const [seenRound, setSeenRound] = useState(state.round);
+  const [roundStamped, setRoundStamped] = useState(false);
+
+  if (state.round !== seenRound) {
+    setSeenRound(state.round);
+    setRoundStamped(true);
+  }
+
   const amOwner = state.ownerId !== null && state.ownerId === myParticipantId;
   const voted = readVotedState(state);
 
@@ -133,7 +141,10 @@ export function RoomBoard({
     <div className="flex flex-col gap-snug px-gutter">
       <Panel className="flex flex-col gap-snug p-room sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-snug">
-          <span className="rounded-chip bg-ink/8 px-snug py-1 text-[0.6875rem] font-semibold tracking-[0.04em] text-ink-dim">
+          <span
+            className={`rounded-chip bg-ink/8 px-snug py-1 text-[0.6875rem] font-semibold tracking-[0.04em] text-ink-dim ${roundStamped ? "round-stamp" : ""}`}
+            key={state.round}
+          >
             {translate("room.round", { round: state.round })}
           </span>
           <span className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-ink-dim">

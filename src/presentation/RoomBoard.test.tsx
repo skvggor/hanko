@@ -975,4 +975,31 @@ describe("RoomBoard reveal readiness", () => {
     ]);
     expect(screen.getByRole("button", { name: "Reveal" }).getAttribute("data-ready")).toBeNull();
   });
+
+  it("stamps the round chip when the room advances to a new round", () => {
+    const baseProps: Omit<RoomBoardProps, "state"> = {
+      copied: false,
+      deleteButtonRef: undefined,
+      myParticipantId: "p1",
+      onCopyLink: vi.fn(),
+      onDeleteRoom: vi.fn(),
+      onNextRound: vi.fn(),
+      onRemoveParticipant: vi.fn(),
+      onRename: vi.fn(),
+      onResetRound: vi.fn(),
+      onReveal: vi.fn(),
+      onSetDeck: vi.fn(),
+      onSetRole: vi.fn(),
+      onSetRoomName: vi.fn(),
+      onTransferOwnership: vi.fn(),
+      roomId: "abcd2345",
+      translate,
+    };
+
+    const { rerender } = render(<RoomBoard {...baseProps} state={state({ round: 1 })} />);
+    expect(screen.getByText("Round 1").className).not.toContain("round-stamp");
+
+    rerender(<RoomBoard {...baseProps} state={state({ round: 2 })} />);
+    expect(screen.getByText("Round 2").className).toContain("round-stamp");
+  });
 });

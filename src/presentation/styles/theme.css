@@ -1599,15 +1599,94 @@ footer {
 
 [data-reduced-motion="true"] .seal-extreme,
 [data-reduced-motion="true"] .reveal-ready,
-[data-reduced-motion="true"] .reveal-ready::after {
+[data-reduced-motion="true"] .reveal-ready::after,
+[data-reduced-motion="true"] .fresh-sheet,
+[data-reduced-motion="true"] .fresh-sheet::after,
+[data-reduced-motion="true"] .round-stamp {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .seal-extreme,
   .reveal-ready,
-  .reveal-ready::after {
+  .reveal-ready::after,
+  .fresh-sheet,
+  .fresh-sheet::after,
+  .round-stamp {
     animation: none;
+  }
+}
+
+/*
+ * Starting a new round or clearing a reveal lays down a fresh voting sheet with a
+ * subtle paper sweep and stamps the round chip in vermilion before it settles back.
+ */
+.fresh-sheet {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  animation: fresh-sheet 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fresh-sheet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(253, 251, 247, 0.9) 0%,
+    rgba(240, 179, 35, 0.12) 45%,
+    transparent 100%
+  );
+  transform: translateY(-100%);
+  animation: fresh-sheet-sweep 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.round-stamp {
+  display: inline-block;
+  animation: round-stamp 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fresh-sheet {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--spacing-room)) rotate(-0.9deg) scale(0.96);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-0.125rem) rotate(0.25deg) scale(1.005);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes fresh-sheet-sweep {
+  0% {
+    opacity: 0.95;
+    transform: translateY(-100%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(110%);
+  }
+}
+
+@keyframes round-stamp {
+  0% {
+    transform: scale(1.26) rotate(-5deg);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  45% {
+    transform: scale(0.96) rotate(1.5deg);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
   }
 }
 
