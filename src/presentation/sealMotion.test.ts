@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { morphSeal, stampName, type NameStamp, type SealMorph } from "@presentation/sealMotion";
+import {
+  morphSeal,
+  rollNumber,
+  stampName,
+  type NameStamp,
+  type SealMorph,
+} from "@presentation/sealMotion";
 
 interface RecordedTween {
   method: "fromTo" | "to" | "set";
@@ -250,6 +256,58 @@ describe("stampName", () => {
 
     abandon?.();
 
+    expect(harness.read().reverted).toBe(1);
+  });
+});
+
+describe("rollNumber", () => {
+  beforeEach(() => {
+    harness.reset();
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("writes the target straight away when matchMedia is absent", () => {
+    vi.stubGlobal("matchMedia", undefined);
+    const element = document.createElement("span");
+
+    rollNumber({ element, target: 5.5 });
+
+    expect(element.textContent).toBe("5.5");
+  });
+
+  it("skips the roll under reduced motion", () => {
+    harness.prefersReduced();
+    const element = document.createElement("span");
+
+    rollNumber({ element, target: 8 });
+
+    expect(element.textContent).toBe("8");
+    expect(harness.read().tweens).toHaveLength(0);
+  });
+
+  it("tweens from zero to the target and reverts on cancel", () => {
+    const element = document.createElement("span");
+    const cancel = rollNumber({ element, target: 5.5 });
+
+    const tween = harness.read().tweens[0];
+    expect(tween?.to.value).toBe(5.5);
+
+    const onUpdate = tween?.to.onUpdate as (() => void) | undefined;
+    if (tween && typeof tween.target === "object" && tween.target !== null) {
+      (tween.target as { value: number }).value = 2.74;
+    }
+    onUpdate?.();
+    expect(element.textContent).toBe("2.7");
+
+    const onComplete = tween?.to.onComplete as (() => void) | undefined;
+    onComplete?.();
+    expect(element.textContent).toBe("5.5");
+
+    cancel?.();
     expect(harness.read().reverted).toBe(1);
   });
 });

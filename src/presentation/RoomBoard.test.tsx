@@ -925,3 +925,54 @@ describe("RoomBoard rename", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("RoomBoard reveal readiness", () => {
+  function renderWith(participants: PublicRoomState["participants"]) {
+    return render(
+      <RoomBoard
+        copied={false}
+        deleteButtonRef={undefined}
+        myParticipantId="p1"
+        onCopyLink={vi.fn()}
+        onDeleteRoom={vi.fn()}
+        onNextRound={vi.fn()}
+        onRemoveParticipant={vi.fn()}
+        onRename={vi.fn()}
+        onResetRound={vi.fn()}
+        onReveal={vi.fn()}
+        onSetDeck={vi.fn()}
+        onSetRole={vi.fn()}
+        onSetRoomName={vi.fn()}
+        onTransferOwnership={vi.fn()}
+        roomId="abcd2345"
+        state={state({ participants })}
+        translate={translate}
+      />,
+    );
+  }
+
+  it("signals readiness on the reveal button once every voter has answered", () => {
+    renderWith([
+      { id: "p1", name: "Ana", role: "voter", isOwner: true, isConnected: true, hasVoted: true },
+      { id: "p2", name: "Bruno", role: "voter", isOwner: false, isConnected: true, hasVoted: true },
+    ]);
+
+    const button = screen.getByRole("button", { name: "Reveal" });
+    expect(button.getAttribute("data-ready")).toBe("true");
+    expect(button.className).toContain("reveal-ready");
+  });
+
+  it("stays quiet while someone is still voting or when nobody is a voter", () => {
+    const waiting = renderWith([
+      { id: "p1", name: "Ana", role: "voter", isOwner: true, isConnected: true, hasVoted: true },
+      { id: "p2", name: "Bruno", role: "voter", isOwner: false, isConnected: true, hasVoted: false },
+    ]);
+    expect(screen.getByRole("button", { name: "Reveal" }).getAttribute("data-ready")).toBeNull();
+    waiting.unmount();
+
+    renderWith([
+      { id: "p1", name: "Ana", role: "spectator", isOwner: true, isConnected: true, hasVoted: false },
+    ]);
+    expect(screen.getByRole("button", { name: "Reveal" }).getAttribute("data-ready")).toBeNull();
+  });
+});

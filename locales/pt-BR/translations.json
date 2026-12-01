@@ -135,7 +135,9 @@
     "needsDiscussion": "{{count}} precisam de discussão",
     "coffee": "{{count}} no café",
     "range": "Faixa {{min}} – {{max}}",
-    "ofVotes": "{{counted}} de {{total}} votos contados"
+    "ofVotes": "{{counted}} de {{total}} votos contados",
+    "lowest": "Menor",
+    "highest": "Maior"
   },
   "progress": {
     "waiting": "Falta {{count}}",

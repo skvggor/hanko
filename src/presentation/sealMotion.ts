@@ -195,3 +195,51 @@ export const stampName: NameStamper = ({ bloom, name }) => {
 
   return () => media.revert();
 };
+
+export interface NumberRoll {
+  element: HTMLElement;
+  target: number;
+}
+
+export type NumberRoller = (roll: NumberRoll) => (() => void) | void;
+
+/**
+ * Counts the reveal average up from zero over a short beat so the verdict feels
+ * tallied rather than pasted in. Reduced motion writes the final figure straight away.
+ */
+export const rollNumber: NumberRoller = ({ element, target }) => {
+  if (typeof globalThis.matchMedia !== "function") {
+    element.textContent = String(target);
+    return;
+  }
+
+  const media = gsap.matchMedia();
+
+  media.add("(prefers-reduced-motion: reduce)", () => {
+    element.textContent = String(target);
+  });
+
+  media.add("(prefers-reduced-motion: no-preference)", () => {
+    const counter = { value: 0 };
+    const decimals = Number.isInteger(target) ? 0 : 1;
+    const factor = decimals === 0 ? 1 : 10;
+
+    const tween = gsap.to(counter, {
+      value: target,
+      duration: 0.38,
+      ease: "power2.out",
+      onUpdate: () => {
+        element.textContent = String(Math.round(counter.value * factor) / factor);
+      },
+      onComplete: () => {
+        element.textContent = String(target);
+      },
+    });
+
+    return () => {
+      tween.kill();
+    };
+  });
+
+  return () => media.revert();
+};

@@ -326,7 +326,7 @@ export function RoomBoard({
                 {translate("controls.nextRound")}
               </Button>
             ) : (
-              <Button onClick={onReveal} variant="primary">
+              <Button onClick={onReveal} ready={voters > 0 && voted.complete} variant="primary">
                 <EyeIcon aria-hidden="true" size={16} weight="bold" />
                 {translate("controls.reveal")}
               </Button>

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { RevealedVote } from "@domain/protocol";
-import { tallyReveals, unanimousVote, type Consensus } from "@domain/tally";
+import { readExtremes, tallyReveals, unanimousVote, type Consensus } from "@domain/tally";
 import type { Translator } from "@application/i18n";
 import { ConsensusCelebration } from "@presentation/ConsensusCelebration";
+import { rollNumber, type NumberRoller } from "@presentation/sealMotion";
 
 const STAGGER_MS = 90;
 
@@ -16,6 +17,7 @@ export interface RevealSheetProps {
   entries: RevealedVote[];
   scale: readonly string[];
   translate: Translator;
+  roll?: NumberRoller;
 }
 
 function voteLabel(value: string, translate: Translator): string {
@@ -38,9 +40,15 @@ function revealStyle(tiltDegrees: number): CSSProperties {
  * answers, then who said what. The average leads because it is the number the room
  * argued towards; the range sits under it as context, not as a competing headline.
  */
-export function RevealSheet({ entries, scale, translate }: Readonly<RevealSheetProps>) {
+export function RevealSheet({
+  entries,
+  scale,
+  translate,
+  roll = rollNumber,
+}: Readonly<RevealSheetProps>) {
   const [revealedCount, setRevealedCount] = useState(0);
   const [celebrationDone, setCelebrationDone] = useState(false);
+  const averageRef = useRef<HTMLSpanElement | null>(null);
 
   const finishCelebration = useCallback(() => setCelebrationDone(true), []);
 
@@ -59,9 +67,15 @@ export function RevealSheet({ entries, scale, translate }: Readonly<RevealSheetP
   const tally = tallyReveals(entries, scale);
   const agreedValue = unanimousVote(entries);
   const isComplete = revealedCount >= entries.length && entries.length > 0;
+  const extremes = isComplete ? readExtremes(tally) : null;
   const showCelebration = isComplete && agreedValue !== null && !celebrationDone;
   const tone = CONSENSUS_TONE[tally.consensus];
   const headroom = Math.max(1, tally.counted);
+
+  useEffect(() => {
+    if (!isComplete || tally.average === null || averageRef.current === null) return;
+    return roll({ element: averageRef.current, target: tally.average });
+  }, [isComplete, roll, tally.average]);
 
   return (
     <div className="flex flex-col gap-stack" data-complete={isComplete}>
@@ -75,7 +89,10 @@ export function RevealSheet({ entries, scale, translate }: Readonly<RevealSheetP
       {isComplete && (
         <div className="rise-in flex flex-wrap items-end justify-between gap-x-stack gap-y-tight">
           <div className="flex items-end gap-snug">
-            <span className="font-display text-[3.25rem] leading-[0.85] font-bold text-primary">
+            <span
+              className="font-display text-[3.25rem] leading-[0.85] font-bold text-primary"
+              ref={averageRef}
+            >
               {tally.average ?? "–"}
             </span>
             <span className="pb-1 text-[0.6875rem] font-semibold tracking-[0.16em] text-ink-dim uppercase">
@@ -150,10 +167,16 @@ export function RevealSheet({ entries, scale, translate }: Readonly<RevealSheetP
           // A size has no points either, so "no vote" can only mean the absence of
           // one: judging by points turned every T-shirt card into a dash.
           const isIdle = entry.vote === null;
+          const extreme = extremes?.get(entry.participantId);
 
           return (
             <li
-              className="seal-in flex min-w-16 flex-1 basis-16 flex-col items-center gap-0.5 rounded-2xl border border-line bg-paper-raised px-1.5 py-tight"
+              className={`seal-in flex min-w-16 flex-1 basis-16 flex-col items-center gap-0.5 rounded-2xl border bg-paper-raised px-1.5 py-tight ${
+                extreme === undefined
+                  ? "border-line"
+                  : "seal-extreme border-primary"
+              }`}
+              data-extreme={extreme}
               key={entry.participantId}
               style={revealStyle(tiltFor(index, entries.length))}
             >
@@ -167,6 +190,11 @@ export function RevealSheet({ entries, scale, translate }: Readonly<RevealSheetP
               >
                 {isIdle ? "–" : voteLabel(entry.vote ?? "", translate)}
               </span>
+              {extreme !== undefined && (
+                <span className="text-[0.5625rem] font-bold tracking-[0.08em] text-primary uppercase">
+                  {translate(extreme === "low" ? "result.lowest" : "result.highest")}
+                </span>
+              )}
               {isCoffee && (
                 <span className="text-[0.5625rem] font-semibold tracking-[0.08em] text-ink-faint uppercase">
                   {translate("vote.coffee")}

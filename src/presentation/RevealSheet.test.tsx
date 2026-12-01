@@ -466,4 +466,39 @@ describe("RevealSheet", () => {
     act(() => { vi.advanceTimersByTime(400); });
     expect(lone.container.querySelector("[data-consensus-celebration]")).toBeNull();
   });
+
+  it("highlights the lowest and highest seals when the room is split", () => {
+    const { container } = render(
+      <RevealSheet
+        entries={[
+          entry("p1", "Ana", "1"),
+          entry("p2", "Bruno", "5"),
+          entry("p3", "Carla", "21"),
+        ]}
+        scale={SCALE}
+        translate={translate}
+      />,
+    );
+
+    act(() => { vi.advanceTimersByTime(500); });
+
+    expect(container.querySelectorAll("[data-extreme='low']")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-extreme='high']")).toHaveLength(1);
+    expect(screen.getByText("Lowest")).toBeTruthy();
+    expect(screen.getByText("Highest")).toBeTruthy();
+  });
+
+  it("leaves seals unmarked when the room is close rather than split", () => {
+    const { container } = render(
+      <RevealSheet
+        entries={[entry("p1", "Ana", "5"), entry("p2", "Bruno", "8")]}
+        scale={SCALE}
+        translate={translate}
+      />,
+    );
+
+    act(() => { vi.advanceTimersByTime(400); });
+
+    expect(container.querySelectorAll("[data-extreme]")).toHaveLength(0);
+  });
 });

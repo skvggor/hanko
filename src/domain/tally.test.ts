@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readConsensus, tallyReveals, unanimousVote } from "@domain/tally";
+import { readConsensus, readExtremes, tallyReveals, unanimousVote } from "@domain/tally";
 
 const SCALE = ["0", "1", "2", "3", "5", "8", "13", "21", "?", "coffee"] as const;
 
@@ -323,5 +323,55 @@ describe("unanimousVote", () => {
     expect(
       unanimousVote([entry("a", "Ana", "coffee"), entry("b", "Bruno", "coffee")]),
     ).toBeNull();
+  });
+});
+
+describe("readExtremes", () => {
+  it("marks lowest and highest voters when the room is split", () => {
+    const tally = tallyReveals(
+      [
+        entry("a", "Ana", "2"),
+        entry("b", "Bruno", "5"),
+        entry("c", "Carla", "13"),
+      ],
+      SCALE,
+    );
+
+    const extremes = readExtremes(tally);
+    expect(extremes.get("a")).toBe("low");
+    expect(extremes.get("b")).toBeUndefined();
+    expect(extremes.get("c")).toBe("high");
+  });
+
+  it("marks every tied voter at an extreme and ignores spectators", () => {
+    const tally = tallyReveals(
+      [
+        entry("a", "Ana", "1"),
+        entry("b", "Bruno", "1"),
+        entry("c", "Carla", "21"),
+        entry("d", "Dan", "1", "spectator"),
+      ],
+      SCALE,
+    );
+
+    const extremes = readExtremes(tally);
+    expect(extremes.get("a")).toBe("low");
+    expect(extremes.get("b")).toBe("low");
+    expect(extremes.get("c")).toBe("high");
+    expect(extremes.has("d")).toBe(false);
+  });
+
+  it("returns an empty map when the room is aligned or close", () => {
+    const aligned = tallyReveals(
+      [entry("a", "Ana", "5"), entry("b", "Bruno", "5")],
+      SCALE,
+    );
+    const close = tallyReveals(
+      [entry("a", "Ana", "5"), entry("b", "Bruno", "8")],
+      SCALE,
+    );
+
+    expect(readExtremes(aligned).size).toBe(0);
+    expect(readExtremes(close).size).toBe(0);
   });
 });

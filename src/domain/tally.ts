@@ -145,6 +145,28 @@ export function unanimousVote(entries: readonly VoteTally["entries"][number][]):
   return voters.every((entry) => entry.vote === first) ? first : null;
 }
 
+export type ExtremeKind = "low" | "high";
+
+/**
+ * Flags the lowest and highest voters when the room is split so facilitators can
+ * invite the two ends of the spread to speak first without hunting through the grid.
+ */
+export function readExtremes(tally: VoteTally): ReadonlyMap<string, ExtremeKind> {
+  const extremes = new Map<string, ExtremeKind>();
+  if (tally.consensus !== "split" || tally.min === null || tally.max === null) {
+    return extremes;
+  }
+  if (tally.min === tally.max) return extremes;
+
+  for (const entry of tally.entries) {
+    if (entry.role === "spectator" || entry.points === null) continue;
+    if (entry.points === tally.min) extremes.set(entry.participantId, "low");
+    else if (entry.points === tally.max) extremes.set(entry.participantId, "high");
+  }
+
+  return extremes;
+}
+
 function round(value: number): number {
   return Math.round(value * 10) / 10;
 }

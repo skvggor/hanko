@@ -135,7 +135,9 @@
     "needsDiscussion": "{{count}} need discussion",
     "coffee": "{{count}} on coffee",
     "range": "Range {{min}} – {{max}}",
-    "ofVotes": "{{counted}} of {{total}} votes counted"
+    "ofVotes": "{{counted}} of {{total}} votes counted",
+    "lowest": "Lowest",
+    "highest": "Highest"
   },
   "progress": {
     "waiting": "Waiting for {{count}}",

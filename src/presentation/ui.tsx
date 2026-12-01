@@ -7,6 +7,7 @@ export function Button({
   children,
   className = "",
   onClick,
+  ready = false,
   variant = "default",
   type = "button",
   disabled = false,
@@ -20,6 +21,8 @@ export function Button({
   children: ReactNode;
   className?: string;
   onClick?: () => void;
+  /** Signals a one-shot call to action once prerequisites are complete (e.g. all votes in). */
+  ready?: boolean;
   variant?: "default" | "primary" | "quiet" | "danger";
   type?: "button" | "submit";
   disabled?: boolean;
@@ -47,7 +50,8 @@ export function Button({
   return (
     <button
       aria-busy={busy || undefined}
-      className={`${base} ${busy ? working : idle} ${variants[variant]} ${className}`}
+      className={`${base} ${busy ? working : idle} ${variants[variant]} ${ready ? "reveal-ready" : ""} ${className}`}
+      data-ready={ready ? "true" : undefined}
       disabled={disabled || busy}
       onClick={onClick}
       ref={ref}
