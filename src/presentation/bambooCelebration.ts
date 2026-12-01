@@ -7,26 +7,18 @@ import {
   buildBambooLeafMeshData,
   interpolateLeafRgb,
 } from "@presentation/bambooGeometry";
+import {
+  createThreeRunner,
+  type CanvasRunner,
+  type ThreeModule,
+  type ThreeRenderer,
+  type ThreeStageDeps,
+} from "@presentation/threeStage";
 
-export type ThreeModule = typeof ThreeNamespace;
-
-export interface BambooRenderer {
-  toneMapping: ThreeNamespace.ToneMapping;
-  toneMappingExposure: number;
-  setClearColor: (color: number, alpha: number) => void;
-  setPixelRatio: (ratio: number) => void;
-  setSize: (width: number, height: number, updateStyle?: boolean) => void;
-  render: (scene: ThreeNamespace.Scene, camera: ThreeNamespace.Camera) => void;
-  clear: () => void;
-  dispose: () => void;
-}
-
-export type BambooCelebrationRunner = (canvas: HTMLCanvasElement) => () => void;
-
-export interface BambooCelebrationDeps {
-  loadThree?: () => Promise<ThreeModule>;
-  createRenderer?: (three: ThreeModule, canvas: HTMLCanvasElement) => BambooRenderer;
-}
+export type { ThreeModule };
+export type BambooRenderer = ThreeRenderer;
+export type BambooCelebrationRunner = CanvasRunner;
+export type BambooCelebrationDeps = ThreeStageDeps;
 
 const BAMBOO_VERTEX_SHADER = `
   attribute float aTime;
@@ -169,26 +161,6 @@ const BAMBOO_FRAGMENT_SHADER = `
     gl_FragColor = vec4(color, coreMask * 0.98 * fadeMask);
   }
 `;
-
-function prefersReducedMotion(): boolean {
-  if (typeof globalThis.matchMedia !== "function") return true;
-  return globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function defaultCreateRenderer(three: ThreeModule, canvas: HTMLCanvasElement): BambooRenderer {
-  return new three.WebGLRenderer({
-    canvas,
-    alpha: true,
-    antialias: true,
-    powerPreference: "high-performance",
-  });
-}
-
-function viewportWorldSize(camera: ThreeNamespace.PerspectiveCamera): { width: number; height: number } {
-  const verticalFov = (camera.fov * Math.PI) / 180;
-  const height = 2 * Math.tan(verticalFov / 2) * camera.position.z;
-  return { width: height * camera.aspect, height };
-}
 
 function buildCulmMesh(
   three: ThreeModule,
@@ -361,141 +333,91 @@ function updateLeaves(frame: LeafFrameContext): void {
 export function createBambooCelebrationRunner(
   deps: BambooCelebrationDeps = {},
 ): BambooCelebrationRunner {
-  const loadThree = deps.loadThree ?? (() => import("three"));
-  const createRenderer = deps.createRenderer ?? defaultCreateRenderer;
+  return createThreeRunner(deps, 1.22, ({ three, renderer, scene, camera, syncSize }) => {
+    const ambient = new three.AmbientLight(0xfff5dc, 1.45);
+    const keyLight = new three.DirectionalLight(0xfff9e6, 3.2);
+    keyLight.position.set(4, 6, 8);
+    const rimLight = new three.DirectionalLight(0xf0b323, 2);
+    rimLight.position.set(-6, -2, 6);
+    scene.add(ambient, keyLight, rimLight);
 
-  return (canvas) => {
-    if (prefersReducedMotion()) return () => undefined;
+    const world = syncSize();
+    const grove = buildBambooGrove(world.width, world.height);
+    const culm = buildCulmMesh(three, grove, world.width, world.height);
+    const foliage = buildLeafInstancedMesh(three, grove.leaves);
+    scene.add(culm.mesh, foliage.mesh);
 
-    let cancelled = false;
-    let cleanup: (() => void) | null = null;
+    const onResize = () => {
+      const resized = syncSize();
+      const uniform = culm.material.uniforms["uViewportWorld"];
+      if (uniform !== undefined) {
+        (uniform.value as ThreeNamespace.Vector2).set(resized.width, resized.height);
+      }
+    };
+    globalThis.addEventListener("resize", onResize);
 
-    void loadThree()
-      .then((three) => {
-        if (cancelled) return;
+    const dummy = new three.Object3D();
+    const scratchColor = new three.Color();
+    const startedAt = performance.now();
+    let lastFrameAt = startedAt;
+    let rafId: number | null = null;
+    let disposed = false;
 
-        let renderer: BambooRenderer;
-        try {
-          renderer = createRenderer(three, canvas);
-        } catch {
-          return;
-        }
+    const disposeAll = () => {
+      if (disposed) return;
+      disposed = true;
+      if (rafId !== null) {
+        globalThis.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      globalThis.removeEventListener("resize", onResize);
+      scene.remove(culm.mesh, foliage.mesh);
+      culm.mesh.geometry.dispose();
+      culm.material.dispose();
+      foliage.mesh.geometry.dispose();
+      foliage.material.dispose();
+      renderer.clear();
+      renderer.dispose();
+    };
 
-        renderer.setClearColor(0x000000, 0);
-        renderer.toneMapping = three.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.22;
+    const tick = (now: number) => {
+      if (disposed) return;
 
-        const scene = new three.Scene();
-        const camera = new three.PerspectiveCamera(45, 1, 0.1, 100);
-        camera.position.set(0, 0, 10);
+      const elapsed = (now - startedAt) / 1000;
+      const dt = Math.min(0.05, (now - lastFrameAt) / 1000);
+      lastFrameAt = now;
 
-        const ambient = new three.AmbientLight(0xfff5dc, 1.45);
-        const keyLight = new three.DirectionalLight(0xfff9e6, 3.2);
-        keyLight.position.set(4, 6, 8);
-        const rimLight = new three.DirectionalLight(0xf0b323, 2);
-        rimLight.position.set(-6, -2, 6);
-        scene.add(ambient, keyLight, rimLight);
+      if (elapsed >= CELEBRATION_DURATION_SECONDS) {
+        disposeAll();
+        return;
+      }
 
-        const syncSize = () => {
-          const width = Math.max(1, globalThis.innerWidth);
-          const height = Math.max(1, globalThis.innerHeight);
-          const dpr = Math.min(globalThis.devicePixelRatio || 1, 2);
-          renderer.setPixelRatio(dpr);
-          renderer.setSize(width, height, false);
-          camera.aspect = width / height;
-          camera.updateProjectionMatrix();
-        };
+      const elapsedUniform = culm.material.uniforms["uElapsed"];
+      if (elapsedUniform !== undefined) elapsedUniform.value = elapsed;
 
-        syncSize();
-        const world = viewportWorldSize(camera);
-        const grove = buildBambooGrove(world.width, world.height);
-        const culm = buildCulmMesh(three, grove, world.width, world.height);
-        const foliage = buildLeafInstancedMesh(three, grove.leaves);
-        scene.add(culm.mesh, foliage.mesh);
+      const fadeOut =
+        elapsed < CELEBRATION_DURATION_SECONDS - 1.25
+          ? 1
+          : Math.max(0, 1 - (elapsed - (CELEBRATION_DURATION_SECONDS - 1.25)) / 1.25);
 
-        const onResize = () => {
-          syncSize();
-          const resized = viewportWorldSize(camera);
-          const uniform = culm.material.uniforms["uViewportWorld"];
-          if (uniform !== undefined) {
-            (uniform.value as ThreeNamespace.Vector2).set(resized.width, resized.height);
-          }
-        };
-        globalThis.addEventListener("resize", onResize);
-
-        const dummy = new three.Object3D();
-        const scratchColor = new three.Color();
-        const startedAt = performance.now();
-        let lastFrameAt = startedAt;
-        let rafId: number | null = null;
-        let disposed = false;
-
-        const disposeAll = () => {
-          if (disposed) return;
-          disposed = true;
-          if (rafId !== null) {
-            globalThis.cancelAnimationFrame(rafId);
-            rafId = null;
-          }
-          globalThis.removeEventListener("resize", onResize);
-          scene.remove(culm.mesh, foliage.mesh);
-          culm.mesh.geometry.dispose();
-          culm.material.dispose();
-          foliage.mesh.geometry.dispose();
-          foliage.material.dispose();
-          renderer.clear();
-          renderer.dispose();
-        };
-
-        cleanup = disposeAll;
-
-        const tick = (now: number) => {
-          if (disposed) return;
-
-          const elapsed = (now - startedAt) / 1000;
-          const dt = Math.min(0.05, (now - lastFrameAt) / 1000);
-          lastFrameAt = now;
-
-          if (elapsed >= CELEBRATION_DURATION_SECONDS) {
-            disposeAll();
-            return;
-          }
-
-          const elapsedUniform = culm.material.uniforms["uElapsed"];
-          if (elapsedUniform !== undefined) elapsedUniform.value = elapsed;
-
-          const fadeOut =
-            elapsed < CELEBRATION_DURATION_SECONDS - 1.25
-              ? 1
-              : Math.max(0, 1 - (elapsed - (CELEBRATION_DURATION_SECONDS - 1.25)) / 1.25);
-
-          updateLeaves({
-            mesh: foliage.mesh,
-            material: foliage.material,
-            leaves: grove.leaves,
-            dummy,
-            scratchColor,
-            elapsed,
-            dt,
-            fadeOut,
-          });
-
-          renderer.render(scene, camera);
-          rafId = globalThis.requestAnimationFrame(tick);
-        };
-
-        rafId = globalThis.requestAnimationFrame(tick);
-      })
-      .catch(() => {
-        // WebGL or chunk loading failure simply leaves the editorial banner in place.
+      updateLeaves({
+        mesh: foliage.mesh,
+        material: foliage.material,
+        leaves: grove.leaves,
+        dummy,
+        scratchColor,
+        elapsed,
+        dt,
+        fadeOut,
       });
 
-    return () => {
-      cancelled = true;
-      cleanup?.();
-      cleanup = null;
+      renderer.render(scene, camera);
+      rafId = globalThis.requestAnimationFrame(tick);
     };
-  };
+
+    rafId = globalThis.requestAnimationFrame(tick);
+    return disposeAll;
+  });
 }
 
 export const playBambooCelebration: BambooCelebrationRunner = createBambooCelebrationRunner();

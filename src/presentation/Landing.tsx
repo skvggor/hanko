@@ -1,5 +1,6 @@
 import type { Translator } from "@application/i18n";
 import { BUILD_COMMIT } from "@config/version";
+import { LandingAtmosphere } from "@presentation/LandingAtmosphere";
 import { StartRoomAction } from "@presentation/StartRoomAction";
 import { BrandMark } from "@presentation/Signature";
 
@@ -17,7 +18,9 @@ export interface LandingProps {
 
 export function Landing({ translate, onNavigate, notice = null }: Readonly<LandingProps>) {
   return (
-    <section className="mx-auto flex w-full max-w-115 flex-col items-center gap-stack px-gutter pt-room text-center">
+    <>
+      <LandingAtmosphere />
+      <section className="relative z-1 mx-auto flex w-full max-w-115 flex-col items-center gap-stack px-gutter pt-room text-center">
       <BrandMark buildCommit={BUILD_COMMIT} size="hero" translate={translate} />
 
       <StartRoomAction
@@ -55,6 +58,7 @@ export function Landing({ translate, onNavigate, notice = null }: Readonly<Landi
           </li>
         ))}
       </ol>
-    </section>
+      </section>
+    </>
   );
 }
