@@ -151,7 +151,11 @@
   "consensus": {
     "aligned": "The room agrees",
     "close": "Close enough to agree",
-    "split": "The room is split"
+    "split": "The room is split",
+    "celebrationEyebrow": "Consensus",
+    "celebrationHeadline": "Everyone agreed",
+    "celebrationDetail": "Everyone picked the same value this round",
+    "celebrationScore": "Agreed value: {{value}}"
   },
   "chat": {
     "title": "Chat",

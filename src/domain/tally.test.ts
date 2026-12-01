@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readConsensus, tallyReveals } from "@domain/tally";
+import { readConsensus, tallyReveals, unanimousVote } from "@domain/tally";
 
 const SCALE = ["0", "1", "2", "3", "5", "8", "13", "21", "?", "coffee"] as const;
 
@@ -271,5 +271,57 @@ describe("readConsensus", () => {
     );
 
     expect(result.consensus).toBe("split");
+  });
+});
+
+describe("unanimousVote", () => {
+  it("returns the agreed value when every voter chose the same card", () => {
+    expect(
+      unanimousVote([entry("a", "Ana", "5"), entry("b", "Bruno", "5"), entry("c", "Carla", "5")]),
+    ).toBe("5");
+  });
+
+  it("ignores watchers when every voter agrees", () => {
+    expect(
+      unanimousVote([
+        entry("a", "Ana", "8"),
+        entry("b", "Bruno", "8"),
+        entry("c", "Carla", null, "spectator"),
+      ]),
+    ).toBe("8");
+  });
+
+  it("works for non numeric decks such as T-shirt sizes", () => {
+    expect(
+      unanimousVote([
+        entry("a", "Ana", "M", "voter", null),
+        entry("b", "Bruno", "M", "voter", null),
+      ]),
+    ).toBe("M");
+  });
+
+  it("returns null for a single voter, since one person is not a team agreeing", () => {
+    expect(unanimousVote([entry("a", "Ana", "5")])).toBeNull();
+  });
+
+  it("returns null when any voter has not answered", () => {
+    expect(
+      unanimousVote([entry("a", "Ana", "5"), entry("b", "Bruno", "5"), entry("c", "Carla", null)]),
+    ).toBeNull();
+  });
+
+  it("returns null when voters disagree", () => {
+    expect(
+      unanimousVote([entry("a", "Ana", "5"), entry("b", "Bruno", "8")]),
+    ).toBeNull();
+  });
+
+  it("returns null when everyone picked discussion or coffee", () => {
+    expect(
+      unanimousVote([entry("a", "Ana", "?"), entry("b", "Bruno", "?")]),
+    ).toBeNull();
+    expect(
+      unanimousVote([entry("a", "Ana", "coffee"), entry("b", "Bruno", "coffee")]),
+    ).toBeNull();
   });
 });

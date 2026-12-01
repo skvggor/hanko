@@ -1,7 +1,8 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import type { RevealedVote } from "@domain/protocol";
-import { tallyReveals, type Consensus } from "@domain/tally";
+import { tallyReveals, unanimousVote, type Consensus } from "@domain/tally";
 import type { Translator } from "@application/i18n";
+import { ConsensusCelebration } from "@presentation/ConsensusCelebration";
 
 const STAGGER_MS = 90;
 
@@ -39,6 +40,9 @@ function revealStyle(tiltDegrees: number): CSSProperties {
  */
 export function RevealSheet({ entries, scale, translate }: Readonly<RevealSheetProps>) {
   const [revealedCount, setRevealedCount] = useState(0);
+  const [celebrationDone, setCelebrationDone] = useState(false);
+
+  const finishCelebration = useCallback(() => setCelebrationDone(true), []);
 
   useEffect(() => {
     if (entries.length === 0) return;
@@ -53,12 +57,21 @@ export function RevealSheet({ entries, scale, translate }: Readonly<RevealSheetP
   }, [entries]);
 
   const tally = tallyReveals(entries, scale);
+  const agreedValue = unanimousVote(entries);
   const isComplete = revealedCount >= entries.length && entries.length > 0;
+  const showCelebration = isComplete && agreedValue !== null && !celebrationDone;
   const tone = CONSENSUS_TONE[tally.consensus];
   const headroom = Math.max(1, tally.counted);
 
   return (
     <div className="flex flex-col gap-stack" data-complete={isComplete}>
+      {showCelebration && (
+        <ConsensusCelebration
+          onDone={finishCelebration}
+          translate={translate}
+          value={voteLabel(agreedValue, translate)}
+        />
+      )}
       {isComplete && (
         <div className="rise-in flex flex-wrap items-end justify-between gap-x-stack gap-y-tight">
           <div className="flex items-end gap-snug">

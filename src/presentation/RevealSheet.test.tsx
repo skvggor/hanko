@@ -5,6 +5,7 @@ import {
   revealDuration,
   tiltFor,
 } from "@presentation/RevealSheet";
+import { CELEBRATION_DURATION_MS } from "@presentation/bambooGeometry";
 import type { RevealedVote } from "@domain/protocol";
 import { pointsFor } from "@domain/deck";
 import { createTranslator } from "@application/i18n";
@@ -425,5 +426,44 @@ describe("RevealSheet", () => {
     const seals = container.querySelectorAll(".seal-in");
     expect(seals[0]?.getAttribute("style")).toContain("--reveal-tilt: -3deg");
     expect(seals[1]?.getAttribute("style")).toContain("--reveal-tilt: 3deg");
+  });
+
+  it("celebrates once when every voter lands on the same estimate", () => {
+    const { container } = render(
+      <RevealSheet
+        entries={[entry("p1", "Ana", "5"), entry("p2", "Bruno", "5")]}
+        scale={SCALE}
+        translate={translate}
+      />,
+    );
+
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(container.querySelector("[data-consensus-celebration='5']")).toBeTruthy();
+
+    act(() => { vi.advanceTimersByTime(CELEBRATION_DURATION_MS); });
+    expect(container.querySelector("[data-consensus-celebration]")).toBeNull();
+  });
+
+  it("stays quiet when voters disagree or only one voter answered", () => {
+    const split = render(
+      <RevealSheet
+        entries={[entry("p1", "Ana", "3"), entry("p2", "Bruno", "8")]}
+        scale={SCALE}
+        translate={translate}
+      />,
+    );
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(split.container.querySelector("[data-consensus-celebration]")).toBeNull();
+    split.unmount();
+
+    const lone = render(
+      <RevealSheet
+        entries={[entry("p1", "Ana", "5")]}
+        scale={SCALE}
+        translate={translate}
+      />,
+    );
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(lone.container.querySelector("[data-consensus-celebration]")).toBeNull();
   });
 });

@@ -151,7 +151,11 @@
   "consensus": {
     "aligned": "O time concorda",
     "close": "Quase de acordo",
-    "split": "O time está dividido"
+    "split": "O time está dividido",
+    "celebrationEyebrow": "Consenso",
+    "celebrationHeadline": "Todo o time concordou",
+    "celebrationDetail": "Todos escolheram o mesmo valor nesta rodada",
+    "celebrationScore": "Valor acordado: {{value}}"
   },
   "chat": {
     "title": "Bate-papo",

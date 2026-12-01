@@ -26,22 +26,21 @@
     "noEmit": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "baseUrl": ".",
     "paths": {
       "@domain/*": [
-        "src/domain/*"
+        "./src/domain/*"
       ],
       "@application/*": [
-        "src/application/*"
+        "./src/application/*"
       ],
       "@infra/*": [
-        "src/infra/*"
+        "./src/infra/*"
       ],
       "@presentation/*": [
-        "src/presentation/*"
+        "./src/presentation/*"
       ],
       "@config/*": [
-        "src/config/*"
+        "./src/config/*"
       ]
     }
   },

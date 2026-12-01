@@ -1380,3 +1380,174 @@ footer {
     transform: scale(1);
   }
 }
+
+/*
+ * Unanimous consensus celebration: light washi veil behind the WebGL bamboo grove and
+ * the central score card so foreground elements stand out without darkening the room.
+ */
+.consensus-celebration {
+  pointer-events: none;
+}
+
+.consensus-celebration__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(253, 251, 247, 0.42) 0%,
+    rgba(240, 236, 227, 0.54) 60%,
+    rgba(232, 224, 206, 0.64) 100%
+  );
+  backdrop-filter: blur(0);
+  animation: consensus-backdrop 6500ms ease forwards;
+}
+
+.consensus-celebration__canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.consensus-celebration__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-gutter);
+}
+
+.consensus-celebration__banner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-tight);
+  min-width: min(21rem, 90vw);
+  padding: var(--spacing-gutter) var(--spacing-stack);
+  border-radius: 1.75rem;
+  border: 1px solid rgba(240, 179, 35, 0.72);
+  background: rgba(253, 251, 247, 0.92);
+  backdrop-filter: blur(0.75rem);
+  box-shadow:
+    0 1.5rem 3.75rem -1.5rem rgba(133, 100, 15, 0.42),
+    0 0 0 1px rgba(255, 249, 224, 0.85) inset;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(var(--spacing-snug)) scale(0.96);
+  animation: consensus-banner 5200ms cubic-bezier(0.22, 1, 0.36, 1) 600ms forwards;
+}
+
+.consensus-celebration__score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 5.25rem;
+  height: 5.25rem;
+  padding-inline: var(--spacing-room);
+  border-radius: var(--radius-chip);
+  border: 0.15625rem solid var(--color-accent);
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(255, 250, 232, 0.95) 0%,
+    rgba(240, 179, 35, 0.22) 100%
+  );
+  box-shadow:
+    0 0.625rem 1.625rem -0.875rem rgba(133, 100, 15, 0.55),
+    0 0 0 0.25rem rgba(240, 179, 35, 0.14);
+}
+
+.consensus-celebration__rule {
+  width: 4.5rem;
+  height: 0.125rem;
+  border-radius: var(--radius-chip);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-accent),
+    #fff4c4,
+    var(--color-accent),
+    transparent
+  );
+  transform: scaleX(0);
+  animation: consensus-rule 950ms cubic-bezier(0.22, 1, 0.36, 1) 950ms forwards;
+}
+
+[data-reduced-motion="true"] .consensus-celebration__backdrop,
+[data-reduced-motion="true"] .consensus-celebration__banner,
+[data-reduced-motion="true"] .consensus-celebration__rule {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .consensus-celebration__backdrop,
+  .consensus-celebration__banner,
+  .consensus-celebration__rule {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes consensus-backdrop {
+  0% {
+    opacity: 0;
+    backdrop-filter: blur(0);
+  }
+  12% {
+    opacity: 1;
+    backdrop-filter: blur(0.25rem);
+  }
+  45% {
+    opacity: 1;
+    backdrop-filter: blur(0.35rem);
+  }
+  80% {
+    opacity: 0.92;
+    backdrop-filter: blur(0.25rem);
+  }
+  100% {
+    opacity: 0;
+    backdrop-filter: blur(0);
+  }
+}
+
+@keyframes consensus-banner {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--spacing-snug)) scale(0.95);
+  }
+  14% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  76% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.35rem) scale(0.99);
+  }
+}
+
+@keyframes consensus-rule {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}

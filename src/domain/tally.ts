@@ -1,4 +1,4 @@
-import type { VoteValue } from "@domain/deck";
+import { isSpecialValue, type VoteValue } from "@domain/deck";
 import type { ParticipantRole } from "@domain/room";
 
 export type Consensus = "aligned" | "close" | "split";
@@ -128,6 +128,21 @@ export function readConsensus(points: readonly number[]): Consensus {
   if (variation <= 0.15) return "aligned";
   if (variation <= 0.3) return "close";
   return "split";
+}
+
+/**
+ * Returns the agreed card when every voter in the room picked the exact same estimate.
+ * A lone voter is not a team agreeing, watchers are ignored because they never vote,
+ * and discussion or coffee cards are not estimates to celebrate.
+ */
+export function unanimousVote(entries: readonly VoteTally["entries"][number][]): string | null {
+  const voters = entries.filter((entry) => entry.role === "voter");
+  if (voters.length < 2) return null;
+
+  const first = voters[0]?.vote ?? null;
+  if (first === null || isSpecialValue(first)) return null;
+
+  return voters.every((entry) => entry.vote === first) ? first : null;
 }
 
 function round(value: number): number {

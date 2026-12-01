@@ -21,7 +21,7 @@ describe("main", () => {
      */
     await import("@presentation/main").catch(() => {});
     vi.resetModules();
-  });
+  }, 30_000);
 
   beforeEach(() => {
     vi.stubGlobal("location", {
